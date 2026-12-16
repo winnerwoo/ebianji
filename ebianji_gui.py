@@ -1,19 +1,22 @@
 # -*- coding: utf-8 -*-
-"""ebianji GUI — 中文证据册生成器（Windows 图形界面版）
+"""Court-evidence-booklet (ebianji) GUI — 中文证据册生成器（Windows 图形界面版）
 
 用法:
     ebianji_gui.py            打开图形界面
     ebianji_gui.py --selftest 无界面自检(构建链路验证)
 """
+import hashlib
 import io
 import json
 import os
 import queue
 import sys
 import threading
+import time
 import traceback
 
 import ebianji  # 同目录的 CLI 模块, 复用构建逻辑
+import qc  # 同目录质检模块: 生成后自动校验页码/目录/空白页/骑缝章
 
 SELFTEST = "--selftest" in sys.argv
 
@@ -38,6 +41,73 @@ def scan_groups(folder):
     return groups
 
 
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def change_aware(out_dir, groups, title, log):
+    """变更感知重编: 对比上次生成快照, 报告增/删/改, 有变更时备份上一版成品。
+    返回本次证据记录列表(写入快照供下次比对)。"""
+    records = []
+    for name, pdfs in groups:
+        for p in pdfs:
+            records.append({"group": name, "path": p, "sha": _sha256(p)})
+    snap_path = os.path.join(out_dir, ".snapshot.json")
+    prev = None
+    if os.path.exists(snap_path):
+        try:
+            with open(snap_path, encoding="utf-8") as f:
+                prev = json.load(f)
+        except Exception:
+            prev = None
+    if not isinstance(prev, list):
+        log("首次生成: 没有历史版本可比对")
+        return records
+    prev_by = {r["path"]: r for r in prev if isinstance(r, dict) and "path" in r}
+    cur_by = {r["path"]: r for r in records}
+    added = [r for p, r in cur_by.items() if p not in prev_by]
+    removed = [r for p, r in prev_by.items() if p not in cur_by]
+    changed = [r for p, r in cur_by.items()
+               if p in prev_by and prev_by[p].get("sha") != r["sha"]]
+    if added or removed or changed:
+        log("检测到变更: 新增 %d 份 / 删除 %d 份 / 内容有变 %d 份 → 页码自动重编"
+            % (len(added), len(removed), len(changed)))
+        for r in added[:10]:
+            log("  + 新增: [%s] %s" % (r["group"], os.path.basename(r["path"])))
+        for r in removed[:10]:
+            log("  - 删除: [%s] %s" % (r.get("group", "?"), os.path.basename(r["path"])))
+        for r in changed[:10]:
+            log("  * 内容有变: [%s] %s" % (r["group"], os.path.basename(r["path"])))
+        backup_previous(out_dir, title, log)
+    else:
+        log("与上次生成相比证据无变化(页码不变, 直接重新生成)")
+    return records
+
+
+def backup_previous(out_dir, title, log):
+    """把上一版成品(PDF/清单/配置/质检报告)移入 _历史版本_时间戳/ 子目录。"""
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    bdir = os.path.join(out_dir, "_历史版本_" + ts)
+    moved = 0
+    for f in os.listdir(out_dir):
+        src = os.path.join(out_dir, f)
+        if os.path.isdir(src):
+            continue
+        if f.endswith(".pdf") or f.endswith("_manifest.csv") or f == "config.json" or f == "质检报告.txt":
+            try:
+                os.makedirs(bdir, exist_ok=True)
+                os.replace(src, os.path.join(bdir, f))
+                moved += 1
+            except Exception:
+                pass
+    if moved:
+        log("上一版证据册已备份到: %s (%d 个文件)" % (bdir, moved))
+
+
 def build_evidence_book(src_folder, out_dir, title="证据册", seal=True, court="default", log=print):
     """核心构建管线: 扫描分组 -> 写 config -> 调 CLI cmd_build。返回输出 PDF 路径列表。"""
     groups = scan_groups(src_folder)
@@ -47,6 +117,11 @@ def build_evidence_book(src_folder, out_dir, title="证据册", seal=True, court
     log(f"扫描完成: {len(groups)} 组证据, 共 {total} 个 PDF")
 
     os.makedirs(out_dir, exist_ok=True)
+    try:
+        records = change_aware(out_dir, groups, title, log)
+    except Exception as e:
+        records = None
+        log("[变更检测] 跳过(%s)" % e)
     cfg = {
         "title": title,
         "mode": "group",
@@ -74,6 +149,18 @@ def build_evidence_book(src_folder, out_dir, title="证据册", seal=True, court
         while os.path.exists(f"{out_base}_册{vi}.pdf"):
             outs.append(f"{out_base}_册{vi}.pdf")
             vi += 1
+    # 写快照供下次变更比对
+    if records:
+        try:
+            with open(os.path.join(out_dir, ".snapshot.json"), "w", encoding="utf-8") as f:
+                json.dump(records, f, ensure_ascii=False)
+        except Exception:
+            pass
+    # 生成后自动质检
+    try:
+        qc.run_qc(out_dir, title or "证据册", log=log)
+    except Exception:
+        log("[质检] 执行异常: " + traceback.format_exc(limit=2))
     return outs
 
 
@@ -108,7 +195,33 @@ def selftest():
     assert "第1页/共1页" in page2, f"页码异常: {page2!r}"
     mf = os.path.join(out, "测试证据册_manifest.csv")
     assert os.path.exists(mf), "防伪码清单缺失"
-    print(f"[SELFTEST] 构建链路通过: {doc.page_count} 页, 分组2组, 输出 {outs[0]}")
+    # 生成后质检报告
+    rpt_path = os.path.join(out, "质检报告.txt")
+    assert os.path.exists(rpt_path), "质检报告缺失"
+    rpt = open(rpt_path, encoding="utf-8").read()
+    assert "质检通过" in rpt, f"首轮质检未通过:\n{rpt}"
+    n_pages_1st = doc.page_count
+    doc.close()  # Windows 下必须先释放文件句柄, 否则第二轮覆盖保存会被锁
+
+    # --- 第二轮: 增加一份证据 -> 验证变更感知重编 + 备份 + 重质检 ---
+    p3 = os.path.join(src, "购销合同", "补充协议.pdf")
+    d = pymupdf.open(); d.new_page(width=595, height=842)
+    d[0].insert_textbox(pymupdf.Rect(50, 80, 545, 120), "补充协议", fontsize=16)
+    d.save(p3); d.close()
+    logs2 = []
+    outs2 = build_evidence_book(src, out, title="测试证据册", seal=True, court="default",
+                                log=logs2.append)
+    joined = "\n".join(str(x) for x in logs2)
+    assert "新增 1 份" in joined, f"变更检测未生效:\n{joined[:800]}"
+    assert "_历史版本_" in joined, "未备份上一版成品"
+    assert outs2 and os.path.exists(outs2[0]), "第二轮构建输出缺失"
+    doc2 = pm.open(outs2[0])
+    assert doc2.page_count == 4, f"重编后页数异常: {doc2.page_count}"  # 目录1 + 购销合同2 + 送货单1 = 4
+    rpt2 = open(rpt_path, encoding="utf-8").read()
+    assert "质检通过" in rpt2, f"第二轮质检未通过:\n{rpt2}"
+    print(f"[SELFTEST] 构建链路通过: {n_pages_1st} 页, 分组2组, 输出 {outs[0]}")
+    print(f"[SELFTEST] 变更感知重编+自动备份+生成后质检: 通过")
+    doc2.close()
     shutil.rmtree(base, ignore_errors=True)
     return 0
 
@@ -120,7 +233,7 @@ def run_gui():
     from tkinter import ttk, filedialog, messagebox
 
     root = tk.Tk()
-    root.title("证据册生成器 — ebianji")
+    root.title("证据册生成器 — Court-evidence-booklet")
     root.geometry("640x560")
     root.minsize(560, 480)
 
@@ -171,15 +284,20 @@ def run_gui():
         gen_btn.config(state="disabled")
         open_btn.config(state="disabled")
         out_dir = os.path.join(src, "_证据册输出")
-        court = combo_court.get() or "default"
+        court = court_map.get(combo_court.get(), "default")
 
         def worker():
+            old_stdout = sys.stdout
+            tlog = TkLog()
+            sys.stdout = tlog  # cmd_build 的 print 也进日志窗口
             try:
                 outs = build_evidence_book(src, out_dir, title=var_title.get().strip() or "证据册",
-                                           seal=var_seal.get(), court=court, log=TkLog())
+                                           seal=var_seal.get(), court=court, log=tlog)
                 log_q.put("DONE:" + outs[0])
             except Exception:
                 log_q.put("ERROR:" + traceback.format_exc(limit=3))
+            finally:
+                sys.stdout = old_stdout
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -214,6 +332,7 @@ def run_gui():
             messagebox.showinfo("提示", "请手动打开证据文件夹。")
 
     # ---- 布局 ----
+    var_folder = tk.StringVar(value="")
     top = ttk.Frame(root, padding=10); top.pack(fill="x")
     ttk.Label(top, text="证据文件夹:").grid(row=0, column=0, sticky="w")
     ttk.Entry(top, textvariable=var_folder, state="readonly").grid(row=0, column=1, sticky="ew", padx=6)
@@ -237,16 +356,28 @@ def run_gui():
     var_seal = tk.BooleanVar(value=True)
     ttk.Checkbutton(opt, text="自动骑缝章", variable=var_seal).grid(row=0, column=2, sticky="w", padx=12)
     ttk.Label(opt, text="法院模板:").grid(row=0, column=3, sticky="e", padx=(12, 4))
-    courts = ["default"]
+    # 读取 court_rules/*.json: 显示中文院名, 内部映射回模板 id
+    court_map = {"通用基线": "default"}          # 中文显示名 -> 模板 id(兜底)
     try:
         cr_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "court_rules")
         if hasattr(sys, "_MEIPASS"):
             cr_dir = os.path.join(sys._MEIPASS, "court_rules")  # noqa
-        courts = sorted(os.path.splitext(f)[0] for f in os.listdir(cr_dir) if f.endswith(".json")) if os.path.isdir(cr_dir) else ["default"]
+        if os.path.isdir(cr_dir):
+            for f in sorted(os.listdir(cr_dir)):
+                if not f.endswith(".json"):
+                    continue
+                tid = os.path.splitext(f)[0]
+                try:
+                    with open(os.path.join(cr_dir, f), encoding="utf-8") as jf:
+                        cname = json.load(jf).get("court") or tid
+                except Exception:
+                    cname = tid
+                court_map[cname] = tid
     except Exception:
         pass
-    combo_court = ttk.Combobox(opt, values=courts, width=12, state="readonly")
-    combo_court.current(0 if "default" in courts else 0)
+    court_names = sorted(court_map.keys())
+    combo_court = ttk.Combobox(opt, values=court_names, width=16, state="readonly")
+    combo_court.current(court_names.index("通用基线") if "通用基线" in court_names else 0)
     combo_court.grid(row=0, column=4, sticky="w")
 
     btns = ttk.Frame(root, padding=12); btns.pack(fill="x")

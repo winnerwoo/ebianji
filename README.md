@@ -1,6 +1,6 @@
-# ebianji · 证据家
+# Court-evidence-booklet · 证据册家
 
-**中文证据册工具**：按国内法院规则自动编页码、生成文本式证据目录、程序化骑缝章、SHA-256 保管链清单。全程本地运行，零网络请求。
+**中文证据册工具**（内部名/命令名 ebianji）：按国内法院规则自动编页码、生成文本式证据目录、程序化骑缝章、SHA-256 保管链清单。全程本地运行，零网络请求。
 
 [![Release](https://img.shields.io/badge/release-v0.1.0-blue)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ebianji —— 中文证据册页码与骑缝章命令行工具
+"""Court-evidence-booklet (ebianji) —— 中文证据册页码与骑缝章命令行工具
 
 基于 2026-12 国内法院证据编号规则核实与原型技术验证:
   - 双模式页码: group(每组证据内重编, 页面下方右侧, 泾阳法院规则) / continuous(整册连续, 右上角, 法〔2013〕283号立卷风格)
@@ -446,7 +446,7 @@ def _pause_if_double_click():
 def main():
     # 无参数运行(典型场景: 双击 exe) -> 显示引导并暂停, 避免窗口闪退
     if len(sys.argv) == 1:
-        print(f"ebianji {VERSION} — 中文证据册页码与骑缝章工具")
+        print(f"Court-evidence-booklet (ebianji) {VERSION} — 中文证据册页码与骑缝章工具")
         print()
         print("快速上手:")
         print("  1. 生成演示项目:      ebianji demo demo_project")
@@ -454,11 +454,11 @@ def main():
         print("  3. 构建证据册:        ebianji build demo_project/config.json --auto-fit")
         print("  4. 初始化自己的项目:  ebianji init my_case")
         print()
-        print("详细说明见 README.md 或 GitHub 仓库 winnerwoo/ebianji")
+        print("详细说明见 README.md 或 GitHub 仓库 winnerwoo/Court-evidence-booklet")
         _pause_if_double_click()
         sys.exit(0)
     ap = argparse.ArgumentParser(prog="ebianji", description="中文证据册页码与骑缝章工具")
-    ap.add_argument("--version", action="version", version=f"ebianji {VERSION}")
+    ap.add_argument("--version", action="version", version=f"Court-evidence-booklet (ebianji) {VERSION}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("init", help="初始化项目目录")
     p.add_argument("dir")

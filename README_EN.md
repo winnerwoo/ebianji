@@ -1,6 +1,6 @@
-# ebianji
+# Court-evidence-booklet
 
-**Chinese evidence-binder tooling**: court-compliant page numbering, text-based exhibit catalogs, programmatic seam seal (骑缝章), and SHA-256 chain-of-custody manifests. Fully local — zero network requests.
+**Chinese evidence-binder tooling** (internal/command name: `ebianji`): court-compliant page numbering, text-based exhibit catalogs, programmatic seam seal (骑缝章), and SHA-256 chain-of-custody manifests. Fully local — zero network requests.
 
 [![Release](https://img.shields.io/badge/release-v0.1.0-blue)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
