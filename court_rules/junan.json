@@ -1,0 +1,39 @@
+{
+  "court": "莒南县人民法院",
+  "aliases": ["莒南", "junan"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "莒南县法院官网《当事人向法院提交的诉讼文书格式》",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "诉讼文书一律使用A4纸",
+    "书写字迹工整, 用钢笔、签字笔书写或打印(勿用铅笔/圆珠笔/易褪色墨水)"
+  ],
+  "disclaimer": "本册按莒南县人民法院诉讼文书格式要求生成，仍以受理法院当次要求为准。"
+}

@@ -1,0 +1,40 @@
+{
+  "court": "佛山市中级人民法院",
+  "aliases": ["佛山中院", "foshan"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "佛山中院官网《常用诉讼文书样式》(起诉状/答辩状/反诉状/上诉状/再审申请书等样式附注)",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"],
+    "note": "样式附注明确: '证据目录写明提交的所有证据'; 起诉状等应附'证据目录及证据 N 份'"
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "证据目录须写明提交的所有证据",
+    "提交时注意起诉状副本份数与证据目录及证据份数配套"
+  ],
+  "disclaimer": "本册按佛山市中级人民法院文书样式附注要求生成，仍以受理法院当次要求为准。"
+}

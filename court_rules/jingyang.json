@@ -1,0 +1,40 @@
+{
+  "court": "泾阳县人民法院",
+  "aliases": ["泾阳", "泾阳县法院", "jingyang"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "泾阳县人民法院官网诉讼服务指南(证据材料电子化提示)",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 300,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "页码以每组证据为单位编在页面下方右侧，无需编连续总页码",
+    "证据目录须为文本式PDF，不得使用表格(便于OCR识别)",
+    "每组证据扫描合并为1个PDF，分辨率300DPI"
+  ],
+  "disclaimer": "本册按泾阳县人民法院诉讼服务指南生成，仍以受理法院当次要求为准。"
+}

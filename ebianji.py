@@ -25,7 +25,7 @@ import sys
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 DEFAULT_SEAL_W = 42.0  # 条宽 pt, 约 15mm
 
 FONT_CANDIDATES = [
@@ -168,15 +168,98 @@ def cmd_check(cfg_path):
     return 0 if ok else 1
 
 
-def cmd_build(cfg_path, out_base=None, no_seal=False, no_catalog=False, auto_fit_on=False):
+def court_rules_dir():
+    """court_rules 模板目录: PyInstaller 打包时在 _MEIPASS, 运行时在脚本/exe 同级。"""
+    for base in (getattr(sys, "_MEIPASS", None),
+                 os.path.dirname(os.path.abspath(__file__)),
+                 os.path.dirname(os.path.abspath(sys.executable))):
+        if base:
+            d = os.path.join(base, "court_rules")
+            if os.path.isdir(d):
+                return d
+    return None
+
+
+def load_court_template(name):
+    """按名称/别名加载法院模板, 返回 (模板dict 或 None)。"""
+    if not name:
+        return None
+    d = court_rules_dir()
+    if not d:
+        return None
+    name_l = name.strip().lower()
+    for fn in os.listdir(d):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            t = json.load(open(os.path.join(d, fn), encoding="utf-8"))
+        except Exception:
+            continue
+        aliases = [a.lower() for a in t.get("aliases", [])] + [fn[:-5].lower()]
+        if name_l in aliases or name in t.get("court", ""):
+            return t
+    return None
+
+
+def apply_court_template(cfg, court_name):
+    """把法院模板值作为 cfg 未指定字段的默认值。返回 (生效模板 或 None, 生效说明列表)。"""
+    t = load_court_template(court_name)
+    if t is None:
+        return None, []
+    num = t.get("numbering", {})
+    notes = []
+    if "mode" not in cfg and num.get("mode"):
+        cfg["mode"] = num["mode"]
+        notes.append(f"页码模式={num['mode']}")
+    if "position" not in cfg and num.get("position"):
+        cfg["position"] = num["position"]
+        notes.append(f"页码位置={num['position']}")
+    if "format" not in cfg and num.get("format"):
+        cfg["format"] = num["format"]
+        notes.append(f"页码格式={num['format']}")
+    if "max_volume_pages" not in cfg and t.get("volume", {}).get("max_pages"):
+        cfg["max_volume_pages"] = t["volume"]["max_pages"]
+    cat = t.get("catalog", {})
+    if "catalog" not in cfg and cat.get("required") is False:
+        cfg["catalog"] = False
+    seal_t = t.get("seal", {})
+    if seal_t.get("required") is False and "seal" not in cfg and not seal_t.get("default_on"):
+        cfg["seal"] = {"enabled": False}
+        notes.append("该法院未强制骑缝章, 已默认关闭(--seal 可强制开启见README)")
+    if "disclaimer" not in cfg and t.get("disclaimer"):
+        cfg["disclaimer"] = t["disclaimer"]
+    return t, notes
+
+
+def cmd_build(cfg_path, out_base=None, no_seal=False, no_catalog=False, auto_fit_on=False,
+              court=None, seal_force=False):
     import inkfit
     cfg = json.load(open(cfg_path, encoding="utf-8"))
     base = os.path.dirname(os.path.abspath(cfg_path))
     out_base = out_base or os.path.join(base, "证据册")
+
+    # 法院模板: --court 参数优先, 其次 config 里的 "court" 字段
+    court_name = court or cfg.get("court")
+    tmpl, tmpl_notes = (None, [])
+    if court_name:
+        tmpl, tmpl_notes = apply_court_template(cfg, court_name)
+        if tmpl is None:
+            print(f"[警告] 未找到法院模板 '{court_name}', 按配置原样构建")
+        else:
+            conf = tmpl.get("confidence", "?")
+            print(f"[法院模板] {tmpl['court']} (置信={conf}, 核实={tmpl.get('verified_at','?')})")
+            for n in tmpl_notes:
+                print(f"  - {n}")
+            for extra in tmpl.get("extra_requirements", []):
+                print(f"  [补充要求] {extra}")
+
     mode = cfg.get("mode", "group")
     position = cfg.get("position", "bottom-right" if mode == "group" else "top-right")
     fmt = cfg.get("format", "第{page}页/共{total}页")
     seal_cfg = cfg.get("seal", {})
+    if seal_force:
+        seal_cfg = dict(seal_cfg)
+        seal_cfg["enabled"] = True
     use_seal = (not no_seal) and seal_cfg.get("enabled", True)
 
     # 预读页数
@@ -387,9 +470,13 @@ def main():
     p.add_argument("config", help="config.json 路径")
     p.add_argument("-o", "--out", help="输出基础路径(不含扩展名)")
     p.add_argument("--no-seal", action="store_true", help="不盖骑缝章")
+    p.add_argument("--seal", action="store_true",
+                   help="强制盖骑缝章(法院模板默认关闭时用)")
     p.add_argument("--no-catalog", action="store_true", help="不生成目录页")
     p.add_argument("--auto-fit", action="store_true",
                    help="ink 冲突检测: 内容顶到页边的页自动缩放留白, 避免盖章压字")
+    p.add_argument("--court", help="法院规则模板名, 如 --court jingyang; courts 列出全部")
+    p = sub.add_parser("courts", help="列出可用的法院规则模板")
     args = ap.parse_args()
     if args.cmd == "init":
         sys.exit(cmd_init(args.dir))
@@ -397,9 +484,22 @@ def main():
         sys.exit(cmd_demo(args.dir))
     if args.cmd == "check":
         sys.exit(cmd_check(args.config))
+    if args.cmd == "courts":
+        d = court_rules_dir()
+        if not d:
+            print("未找到 court_rules 目录")
+            sys.exit(1)
+        print(f"模板目录: {d}")
+        for fn in sorted(os.listdir(d)):
+            if fn.endswith(".json"):
+                t = json.load(open(os.path.join(d, fn), encoding="utf-8"))
+                print(f"  {fn[:-5]:<12} {t.get('court','')}  [置信={t.get('confidence','?')}]")
+        sys.exit(0)
     if args.cmd == "build":
         sys.exit(cmd_build(args.config, args.out, args.no_seal, args.no_catalog,
-                           getattr(args, "auto_fit", False)))
+                           getattr(args, "auto_fit", False),
+                           court=getattr(args, "court", None),
+                           seal_force=getattr(args, "seal", False)))
 
 
 if __name__ == "__main__":

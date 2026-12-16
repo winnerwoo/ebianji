@@ -1,0 +1,48 @@
+{
+  "court": "通用基线",
+  "aliases": ["default", "通用"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "scope": "全国法院通用默认值。未单列模板的法院均继承本模板。",
+  "sources": [
+    "《最高人民法院关于民事诉讼证据的若干规定》第19条: 当事人应分类编号并简要说明证据来源、证明对象",
+    "《人民法院在线诉讼规则》(法释〔2021〕12号): 电子化材料应呈现完整、内容清晰、格式规范, 否则可不予采用",
+    "《人民法院在线运行规则》(法发〔2022〕8号)第19条: 在线提交材料应符合平台告知的格式、体例、规范性和清晰度要求",
+    "《人民法院诉讼档案管理办法》(法〔2013〕283号): 诉讼卷宗逐页编号, 每卷不超过200页, 每册从1重编",
+    "《政法机关案件电子卷宗技术规范》: 允许'页码-N'式插入补号",
+    "最高法诉讼文书样式制作说明(多份): 使用A4纸打印或书写"
+  ],
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false,
+    "note": "骑缝章为增强项(非任何法院强制), 用于防换页篡改与SHA-256验封"
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "证据材料应清晰可辨, 电子化呈现完整、格式规范(在线诉讼规则)",
+    "证据目录用文本式, 逐项写明证据名称、来源、证明对象与页码"
+  ],
+  "disclaimer": "本册按全国法院通用基线生成，具体页码格式以受理法院要求为准。"
+}

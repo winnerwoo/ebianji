@@ -1,0 +1,40 @@
+{
+  "court": "孝义市人民法院",
+  "aliases": ["孝义", "xiaoyi"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "孝义市人民法院官网网上立案指南",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge",
+    "note": "网上立案前应先加注页码; A4横页以上面长边为左侧翻转轴"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "网上立案前先对材料加注页码",
+    "A4横向页以上面长边为左侧翻转轴装订/扫描"
+  ],
+  "disclaimer": "本册按孝义市人民法院网上立案指南生成，仍以受理法院当次要求为准。"
+}
