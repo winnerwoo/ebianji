@@ -1,0 +1,41 @@
+{
+  "court": "宁波市镇海区人民法院",
+  "aliases": ["镇海", "zhenhai"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "宁波镇海法院官网《诉讼(执行)案件案卷归档指引》",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1",
+    "note": "漏页用 7-1、7-2 表示并在备考表注明, 由立卷人签名确认; 材料中已有的其他页号在归档时会被划去"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "归档层页号写在正面右上角/背面左上角(2cm²中心), 当事人页码应避开该区域",
+    "漏页用'前页-序号'表示(如7-1/7-2)并在备考表注明",
+    "材料自带的其他页号编码归档时会被划去——当事人自编页码应清晰可辨, 避免与归档号混淆"
+  ],
+  "disclaimer": "本册参考宁波市镇海区人民法院归档指引生成，仍以受理法院当次要求为准。"
+}

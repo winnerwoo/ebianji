@@ -1,0 +1,40 @@
+{
+  "court": "陕西富县人民法院",
+  "aliases": ["富县", "fuxian"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "富县法院官网《案卷装订细则(编页码7条细则)》",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"]
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "双面均有文字的材料两面都要编页码: 正面右上角、背面左上角(归档层)",
+    "页码逐页编写注意连贯, 装订前将纸张顶部未分离部分分开以防漏编",
+    "文书材料名称和页码要与卷内材料实际情况吻合"
+  ],
+  "disclaimer": "本册参考陕西富县人民法院案卷装订细则生成，仍以受理法院当次要求为准。"
+}

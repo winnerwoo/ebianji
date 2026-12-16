@@ -1,0 +1,41 @@
+{
+  "court": "河北宽城县人民法院",
+  "aliases": ["宽城", "kuancheng"],
+  "verified_at": "2026-12-16",
+  "confidence": "official",
+  "source_url": "宽城法院官网《诉讼文书材料立卷归档作业规程》编定页码专节",
+  "numbering": {
+    "mode": "group",
+    "position": "bottom-right",
+    "format": "第{page}页/共{total}页",
+    "continuous_total": false
+  },
+  "catalog": {
+    "required": true,
+    "style": "text",
+    "columns": ["序号", "证据名称", "来源", "证明对象", "页码"],
+    "note": "该规程: 目录页号列一般只填每件/每组材料第1页所在页号"
+  },
+  "scanning": {
+    "paper": "A4",
+    "dpi_min": 200,
+    "group_as_single_pdf": true,
+    "landscape_fold_axis": "top-long-edge"
+  },
+  "supplement": {
+    "insert_label": "{page}-1"
+  },
+  "seal": {
+    "required": false
+  },
+  "volume": {
+    "max_pages": 200,
+    "restart_per_volume": true
+  },
+  "extra_requirements": [
+    "一册案卷内不得出现重号、空号和漏编现象",
+    "图表和声像材料等应在其适当位置或装具上逐件编号",
+    "卷宗封面、卷内目录、备考表、证物袋、卷底、空白页不编号(归档层)"
+  ],
+  "disclaimer": "本册参考河北宽城县人民法院立卷归档作业规程生成，仍以受理法院当次要求为准。"
+}
