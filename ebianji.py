@@ -25,7 +25,7 @@ import sys
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 DEFAULT_SEAL_W = 42.0  # 条宽 pt, 约 15mm
 
 FONT_CANDIDATES = [
@@ -350,7 +350,30 @@ def cmd_init(dirpath):
     return 0
 
 
+def _pause_if_double_click():
+    """双击 exe 运行时 CMD 窗口会立即关闭, 打印提示并等待回车。"""
+    if sys.stdin is None or not sys.stdin.isatty():
+        pass
+    try:
+        input("\n[提示] 这是命令行工具。在 CMD/PowerShell 中运行可以完整使用。\n按 Enter 键退出...")
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
 def main():
+    # 无参数运行(典型场景: 双击 exe) -> 显示引导并暂停, 避免窗口闪退
+    if len(sys.argv) == 1:
+        print(f"ebianji {VERSION} — 中文证据册页码与骑缝章工具")
+        print()
+        print("快速上手:")
+        print("  1. 生成演示项目:      ebianji demo demo_project")
+        print("  2. 校验配置:          ebianji check demo_project/config.json")
+        print("  3. 构建证据册:        ebianji build demo_project/config.json --auto-fit")
+        print("  4. 初始化自己的项目:  ebianji init my_case")
+        print()
+        print("详细说明见 README.md 或 GitHub 仓库 winnerwoo/ebianji")
+        _pause_if_double_click()
+        sys.exit(0)
     ap = argparse.ArgumentParser(prog="ebianji", description="中文证据册页码与骑缝章工具")
     ap.add_argument("--version", action="version", version=f"ebianji {VERSION}")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -380,4 +403,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except KeyboardInterrupt:
+        print("\n已取消")
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(f"\n[错误] {e}")
+        _pause_if_double_click()
